@@ -1,0 +1,17 @@
+name: ZerexaMetro
+version: 2.0.0
+main: net.zerexa.metro.ZerexaMetro
+api-version: '26.3'
+folia-supported: true
+author: hekuo
+description: 城市轨道交通系统 - 线路/车站/自动列车/闸机/票价, 与国家插件联动
+softdepend: [Vault, EzEconomy, ZerexaNations]
+commands:
+  metro:
+    description: 轨道交通系统
+    usage: /metro help
+    aliases: [ditie, mtr]
+permissions:
+  zerexa.metro.admin:
+    description: 交通系统管理员 (建线/建站/发车)
+    default: op

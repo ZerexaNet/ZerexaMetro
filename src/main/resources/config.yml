@@ -1,0 +1,32 @@
+# ZerexaMetro 配置
+# 线路与车站数据在 metro-data.yml (可用命令建, 也可手改后 /metro reload)
+# 示例线路见 README
+
+# 默认票价 (Vault 经济, 0 = 免费乘车)
+default-fare: 2.0
+# 闸机票价
+gate-fare: 2.0
+# 本国公民票价折扣 (0.5 = 半价, 需 ZerexaNations 且线路/车站设了国家)
+citizen-discount: 0.5
+# 列车默认最高速度 (格/秒, 12 约 43km/h, 20 约 72km/h)
+default-speed: 14.0
+# 默认停站时间 (秒)
+default-dwell-seconds: 8
+# 默认编组 (节)
+default-cars: 3
+# 加速度 (格/秒^2)
+acceleration: 2.5
+# 是否在报站/站牌使用 MetroFont (需服务器资源包)
+use-metro-font: true
+
+# ===== v2 =====
+# 票价模式: flat=一票制(上车扣) / distance=距离计价(下车按乘坐站数扣)
+fare-mode: flat
+fare-base: 1.0
+fare-per-station: 0.5
+# 每节车厢容量 (乘客数, 0=不限)
+capacity-per-car: 8
+# 停站随机延误概率 0..1 (模拟运营延误, 延误 5-20 秒并广播)
+disruption-chance: 0.05
+# 是否自动维持每线 auto-trains 列车数 (列车消失自动补发)
+maintain-trains: true
