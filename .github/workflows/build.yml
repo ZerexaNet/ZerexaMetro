@@ -10,6 +10,12 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ZerexaNet/ZerexaNations
+          path: ZerexaNations
+      - run: gradle -p ZerexaNations build --console=plain
+      - run: mkdir -p libs && cp ZerexaNations/build/libs/ZerexaNations-*.jar libs/
       - run: gradle build --console=plain
       - uses: actions/upload-artifact@v4
         with:

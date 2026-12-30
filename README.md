@@ -59,7 +59,8 @@ Minecraft 城市轨道交通插件: 线路、车站、自动列车、票价闸�
 ## 构建
 
 ```bash
-gradle build   # 需要 JDK 25; ZerexaNations API 经 JitPack 获取
+# 需要 JDK 25; 先构建 ZerexaNations 并把 jar 放到 libs/
+gradle build
 ```
 
 ## 许可证
