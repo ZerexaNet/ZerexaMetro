@@ -20,7 +20,11 @@ Minecraft 城市轨道交通插件: 线路、车站、自动列车、票价闸�
 
 ## 功能
 
-- **自动列车**: 矿车编组沿折线运行, 加速/减速进站、停站、终点折返、环线;
+- **真实列车模型**: 内置港铁 SP1900 / MLR、纽约 R211 三种车型
+  (模型转换自 MTR mod, MIT 许可, 见资源包 LICENSE-MTR.txt),
+  ItemDisplay 渲染真实车体, 停站自动开门动画; `/metro line set <线id> train <车型>`
+  切换, `scale` 调缩放 (默认真实尺寸每节约 21 格); 矿车仅作座位隐藏运行
+- **自动列车**: 沿折线运行, 加速/减速进站、停站、终点折返、环线;
   沿线区块自动保持加载, 无人区也能运行; 自动维持每线列车数 (补发)
 - **快车**: `/metro line set <线id> stopping <站id,站id|all>` 只停指定站
 - **报站**: BossBar 双语下一站 + 速度, 到站标题与铃声, 站台附近玩家到站提示;
@@ -35,7 +39,11 @@ Minecraft 城市轨道交通插件: 线路、车站、自动列车、票价闸�
   在边境站被请下车, 合法乘客入境盖章; 公民半价/制裁加倍/贸易八折;
   票价税按该国税率入国库
 
-## MetroFont 资源包
+## 资源包 (MetroFont + 列车模型)
+
+Release 附带的资源包同时包含 MetroFont 字体与三种列车模型。
+自行转换其他 MTR 车型: `tools/convert_mtr_model.py` (bbmodel -> 原版物品模型,
+车体/车门分离)。
 
 报站与站牌的站名使用 `zerexa:metro` 字体, 需配合资源包:
 将 MetroFont (OFL 1.1, https://github.com/hekuo5310/MetroFont) 的

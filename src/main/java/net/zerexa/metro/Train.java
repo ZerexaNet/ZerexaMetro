@@ -6,7 +6,12 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.zerexa.nations.NationsAPI;
 import org.bukkit.Location;
 import org.bukkit.Sound;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Minecart;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
@@ -19,6 +24,23 @@ public final class Train {
     public final MetroModel.Line line;
     public final MetroModel.Path path;
     public final List<Minecart> cars = new ArrayList<>();
+    // 真实列车模型 (ItemDisplay): 每节车体 1 + 车门 4 组 (左右侧 x 滑动方向)
+    public final List<ItemDisplay> bodyDisplays = new ArrayList<>();
+    public final List<ItemDisplay[]> doorDisplays = new ArrayList<>();
+    private double doorOpen = 0; // 0 关 1 开
+
+    public String trainType() {
+        return line.effectiveTrainType(plugin.getConfig().getString("default-train-type", "sp1900"));
+    }
+    public double trainScale() {
+        return line.trainScale > 0 ? line.trainScale
+                : plugin.getConfig().getDouble("train-scale", 1.0);
+    }
+    public boolean hasModel() { return !"none".equals(trainType()); }
+    public double carSpacing() {
+        return line.carriageLength(plugin.getConfig().getString("default-train-type", "sp1900"),
+                plugin.getConfig().getDouble("train-scale", 1.0)) + 0.5;
+    }
     public final BossBar bossBar;
 
     private double s;              // 车头弧长位置
@@ -81,16 +103,18 @@ public final class Train {
                 c.customName(plugin.lineComponent(line)
                         .append(Component.text(i == 0 ? " 列车" : " " + (i + 1) + "车", NamedTextColor.WHITE)));
                 c.setCustomNameVisible(false);
+                if (hasModel()) c.setInvisible(true); // 模型车体替代矿车外观, 矿车仅作座位
                 c.getPersistentDataContainer().set(ZerexaMetro.TRAIN_KEY,
                         org.bukkit.persistence.PersistentDataType.STRING, line.id);
             });
             cars.add(cart);
+            if (hasModel()) spawnDisplays(i);
         }
         announceStation(path.stationList.get(currentStation), true);
     }
 
     private Location carLocation(int carIndex) {
-        double carS = s - direction * carIndex * 3.0;
+        double carS = s - direction * carIndex * carSpacing();
         Vector v = path.pointAt(carS);
         Vector ahead = path.pointAt(carS + direction * 1.0);
         Location loc = new Location(path.world, v.getX(), v.getY(), v.getZ());
@@ -219,6 +243,7 @@ public final class Train {
             }
         }
         moveCars();
+        updateDisplays();
         updateBossBar();
     }
 
@@ -235,7 +260,10 @@ public final class Train {
         if (api != null && to.nation != null && !to.nation.isBlank()
                 && !to.nation.equalsIgnoreCase(from.nation == null ? "" : from.nation)) {
             for (Player p : passengers()) {
-                if (api.canEnter(p.getUniqueId(), to.nation) == NationsAPI.EntryResult.DENIED) {
+                NationsAPI.EntryResult entry = api.canEnter(p.getUniqueId(), to.nation);
+                if (entry == NationsAPI.EntryResult.DENIED
+                        || entry == NationsAPI.EntryResult.BANNED
+                        || entry == NationsAPI.EntryResult.WAR) {
                     p.leaveVehicle();
                     p.teleportAsync(from.location());
                     p.sendMessage(Component.text("[边检] ", NamedTextColor.RED).append(Component.text(
@@ -304,6 +332,73 @@ public final class Train {
         }
     }
 
+    private ItemDisplay spawnDisplay(String itemModel, Location loc) {
+        ItemStack item = new ItemStack(Material.PAPER);
+        var meta = item.getItemMeta();
+        meta.setItemModel(new NamespacedKey("zerexa", itemModel));
+        item.setItemMeta(meta);
+        return path.world.spawn(loc, ItemDisplay.class, d -> {
+            d.setItemStack(item);
+            d.setBillboard(Display.Billboard.FIXED);
+            d.setPersistent(false);
+            d.setInterpolationDuration(2);
+            d.setTeleportDuration(2);
+            d.setViewRange(8f);
+            d.getPersistentDataContainer().set(ZerexaMetro.TRAIN_KEY,
+                    org.bukkit.persistence.PersistentDataType.STRING, line.id);
+            float sc = (float) trainScale();
+            d.setTransformation(new org.bukkit.util.Transformation(
+                    new org.joml.Vector3f(0, 0, 0),
+                    new org.joml.Quaternionf(),
+                    new org.joml.Vector3f(sc, sc, sc),
+                    new org.joml.Quaternionf()));
+        });
+    }
+
+    private void spawnDisplays(int carIndex) {
+        Location loc = displayLocation(carIndex, 0);
+        bodyDisplays.add(spawnDisplay("train_" + trainType() + "_body", loc));
+        ItemDisplay[] doors = new ItemDisplay[4];
+        String[] parts = {"door_lp", "door_lm", "door_rp", "door_rm"};
+        for (int k = 0; k < 4; k++)
+            doors[k] = spawnDisplay("train_" + trainType() + "_" + parts[k], loc);
+        doorDisplays.add(doors);
+    }
+
+    /** 模型中心位置: 车厢中心沿路径, 高度使车底贴近轨道面。 */
+    private Location displayLocation(int carIndex, double alongOffset) {
+        double carS = s - direction * carIndex * carSpacing()
+                - direction * (carSpacing() - 0.5) / 2 + alongOffset;
+        Vector v = path.pointAt(carS);
+        Vector ahead = path.pointAt(carS + direction * 1.0);
+        Location loc = new Location(path.world, v.getX(),
+                v.getY() + 0.75 * trainScale(), v.getZ());
+        Vector dir = ahead.subtract(v);
+        if (dir.lengthSquared() > 0.0001) loc.setDirection(dir);
+        // 模型车头朝 +z, 方向为 -1 时模型需转 180 度使车头朝行进方向
+        if (direction < 0) loc.setYaw(loc.getYaw() + 180);
+        return loc;
+    }
+
+    private void updateDisplays() {
+        if (!hasModel()) return;
+        double target = dwellTicks > 20 ? 1.0 : 0.0; // 停站开门, 关门提示后关闭
+        doorOpen += Math.max(-0.05, Math.min(0.05, target - doorOpen));
+        for (int i = 0; i < bodyDisplays.size(); i++) {
+            ItemDisplay body = bodyDisplays.get(i);
+            if (body.isValid()) body.teleportAsync(displayLocation(i, 0));
+            if (i < doorDisplays.size()) {
+                ItemDisplay[] doors = doorDisplays.get(i);
+                double slide = 0.85 * trainScale() * doorOpen;
+                double[] offsets = {slide, -slide, slide, -slide};
+                for (int k = 0; k < 4; k++) {
+                    if (doors[k] != null && doors[k].isValid())
+                        doors[k].teleportAsync(displayLocation(i, direction * offsets[k]));
+                }
+            }
+        }
+    }
+
     private void moveCars() {
         for (int i = 0; i < cars.size(); i++) {
             Minecart cart = cars.get(i);
@@ -362,6 +457,13 @@ public final class Train {
             c.getScheduler().run(plugin, task -> { c.eject(); c.remove(); }, null);
         }
         cars.clear();
+        for (ItemDisplay d : bodyDisplays)
+            d.getScheduler().run(plugin, task -> d.remove(), null);
+        bodyDisplays.clear();
+        for (ItemDisplay[] doors : doorDisplays)
+            for (ItemDisplay d : doors)
+                if (d != null) d.getScheduler().run(plugin, task -> d.remove(), null);
+        doorDisplays.clear();
         if (path.world != null) {
             for (long key : ticketChunks) {
                 int cx = (int) (key >> 32), cz = (int) key;

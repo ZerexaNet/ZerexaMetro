@@ -40,6 +40,20 @@ public final class MetroModel {
         public double fare = -1; // -1 用全局默认
         public String nation = "";
         public int autoTrains = 0;
+        public String trainType = ""; // sp1900/mlr/r211/none, 空=用 config 默认
+        public double trainScale = 0; // 0=用 config 默认
+        public String effectiveTrainType(String def) {
+            return trainType == null || trainType.isBlank() ? def : trainType.toLowerCase();
+        }
+        public double carriageLength(String defType, double defScale) {
+            double base = switch (effectiveTrainType(defType)) {
+                case "sp1900", "mlr" -> 21.0;
+                case "r211" -> 22.62;
+                default -> 3.0;
+            };
+            double scale = trainScale > 0 ? trainScale : defScale;
+            return base * scale;
+        }
         public final java.util.List<String> stoppingStations = new ArrayList<>(); // 空=站站停, 非空=快车只停这些站
         public boolean stopsAt(Station s) {
             return stoppingStations.isEmpty()

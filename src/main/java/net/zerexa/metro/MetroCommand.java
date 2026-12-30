@@ -66,6 +66,7 @@ public final class MetroCommand implements CommandExecutor, TabCompleter {
             "乘客: /metro next <站id> 下一班车 · /metro map <线id> 线路图",
             "发车牌: /metro board <站id> <线id> 看着墙生成动态发车牌",
             "快车: /metro line set <线id> stopping <站id,站id|all> 只停指定站",
+            "车型: /metro line set <线id> train <sp1900|mlr|r211|none> · scale <倍率>",
         };
         s.sendMessage(Component.text("== ZerexaMetro ==", NamedTextColor.AQUA));
         for (String l : lines) s.sendMessage(Component.text(l, NamedTextColor.GRAY));
@@ -220,12 +221,14 @@ public final class MetroCommand implements CommandExecutor, TabCompleter {
                         case "loop" -> line.loop = Boolean.parseBoolean(args[4]);
                         case "nation" -> line.nation = args[4].equalsIgnoreCase("none") ? "" : args[4].toUpperCase();
                         case "autotrains" -> line.autoTrains = Math.max(0, Integer.parseInt(args[4]));
+                        case "train" -> line.trainType = args[4].toLowerCase();
+                        case "scale" -> line.trainScale = Double.parseDouble(args[4]);
                         case "stopping" -> {
                             line.stoppingStations.clear();
                             if (!args[4].equalsIgnoreCase("all"))
                                 for (String id : args[4].split(",")) line.stoppingStations.add(id.trim());
                         }
-                        default -> { ZerexaMetro.err(s, "可设置: speed/dwell/cars/fare/loop/nation/autotrains/stopping"); return; }
+                        default -> { ZerexaMetro.err(s, "可设置: speed/dwell/cars/fare/loop/nation/autotrains/stopping/train/scale"); return; }
                     }
                 } catch (NumberFormatException e) { ZerexaMetro.err(s, "数值无效"); return; }
                 store().saveAsync();

@@ -30,3 +30,8 @@ capacity-per-car: 8
 disruption-chance: 0.05
 # 是否自动维持每线 auto-trains 列车数 (列车消失自动补发)
 maintain-trains: true
+
+# 列车模型 (MTR mod 车型, 需资源包): sp1900=港铁SP1900 / mlr=港铁MLR / r211=纽约R211 / none=矿车
+default-train-type: sp1900
+# 列车模型缩放 (1.0=真实尺寸, 每节约21格长; 0.5=半尺寸)
+train-scale: 1.0

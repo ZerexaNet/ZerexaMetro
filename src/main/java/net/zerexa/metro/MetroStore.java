@@ -54,6 +54,8 @@ public final class MetroStore {
             line.nation = s.getString("nation", "");
             line.autoTrains = s.getInt("auto-trains", 0);
             line.stoppingStations.addAll(s.getStringList("stopping-stations"));
+            line.trainType = s.getString("train-type", "");
+            line.trainScale = s.getDouble("train-scale", 0);
             for (Map<?, ?> m : s.getMapList("nodes")) {
                 Object station = m.get("station");
                 if (station != null) {
@@ -110,6 +112,8 @@ public final class MetroStore {
             y.set(b + ".cars", line.cars); y.set(b + ".fare", line.fare);
             y.set(b + ".nation", line.nation); y.set(b + ".auto-trains", line.autoTrains);
             y.set(b + ".stopping-stations", new ArrayList<>(line.stoppingStations));
+            y.set(b + ".train-type", line.trainType);
+            y.set(b + ".train-scale", line.trainScale);
             y.set(b + ".nodes", line.nodes.stream().map(n -> {
                 Map<String, Object> m = new LinkedHashMap<>();
                 if (n.isStation()) m.put("station", n.stationId);
