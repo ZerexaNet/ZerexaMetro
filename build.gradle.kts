@@ -16,7 +16,7 @@ dependencies {
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1")
     // ZerexaNations API: 先构建 https://github.com/ZerexaNet/ZerexaNations,
     // 将其 jar 放到 libs/ 或用环境变量 NATIONS_JAR 指定路径
-    compileOnly(files(System.getenv("NATIONS_JAR") ?: "libs/ZerexaNations-2.0.0.jar"))
+    compileOnly(files(System.getenv("NATIONS_JAR") ?: fileTree("libs") { include("ZerexaNations-*.jar") }))
 }
 
 java {
