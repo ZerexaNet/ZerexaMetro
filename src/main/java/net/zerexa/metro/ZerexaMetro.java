@@ -21,6 +21,7 @@ public final class ZerexaMetro extends JavaPlugin {
     public static NamespacedKey TRAIN_KEY;
     public static NamespacedKey TICKET_KEY;
     public MetroStore store;
+    public MetroGui gui;
     public final List<Train> trains = new CopyOnWriteArrayList<>();
     private Economy economy;
 
@@ -40,6 +41,8 @@ public final class ZerexaMetro extends JavaPlugin {
         getCommand("metro").setExecutor(cmd);
         getCommand("metro").setTabCompleter(cmd);
         getServer().getPluginManager().registerEvents(new MetroListener(this), this);
+        gui = new MetroGui(this);
+        getServer().getPluginManager().registerEvents(gui, this);
 
         // 列车 tick (全局调度器分发到各列车所在区域)
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, task -> {

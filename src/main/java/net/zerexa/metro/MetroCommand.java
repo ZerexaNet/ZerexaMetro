@@ -29,9 +29,16 @@ public final class MetroCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command cmd,
                              @NotNull String label, @NotNull String[] args) {
-        if (args.length == 0) { list(sender); return true; }
+        if (args.length == 0) {
+            if (sender instanceof Player p) plugin.gui.openMain(p); else list(sender);
+            return true;
+        }
         switch (args[0].toLowerCase()) {
             case "list" -> list(sender);
+            case "gui" -> {
+                if (sender instanceof Player p) plugin.gui.openMain(p);
+                else ZerexaMetro.err(sender, "仅玩家可用");
+            }
             case "help" -> help(sender);
             case "station" -> station(sender, args);
             case "line" -> line(sender, args);
@@ -50,6 +57,7 @@ public final class MetroCommand implements CommandExecutor, TabCompleter {
 
     private void help(CommandSender s) {
         String[] lines = {
+            "图形界面: /metro gui (无参数直接打开)",
             "建站: /metro station create <id> <中文名> [英文名] (站在停车点执行)",
             "      /metro station list|delete <id>|setnation <id> <国家代码|none>",
             "建线: /metro line create <id> <中文名> <颜色> [英文名]",
